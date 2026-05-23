@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolanaOS — Autonomous Trading Runtime</title>
+  <style>
+    :root {
+      --bg: #0C0C1D;
+      --surface: #161629;
+      --surface-2: rgba(22, 22, 41, 0.78);
+      --surface-3: rgba(255,255,255,0.03);
+      --border: rgba(139, 139, 163, 0.18);
+      --border-strong: rgba(153, 69, 255, 0.32);
+      --text: #FFFFFF;
+      --muted: #8B8BA3;
+      --primary: #9945FF;
+      --secondary: #14F195;
+      --accent: #00D1FF;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --error: #EF4444;
+      --info: #3B82F6;
+      --shadow: 0 4px 12px rgba(0,0,0,0.15);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --radius-lg: 16px;
+      --sidebar-width: 248px;
+      --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-head: Satoshi, Inter, system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(153, 69, 255, 0.22), transparent 28%),
+        radial-gradient(circle at 85% 15%, rgba(20, 241, 149, 0.16), transparent 24%),
+        radial-gradient(circle at 70% 80%, rgba(0, 209, 255, 0.10), transparent 26%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(120deg, rgba(153,69,255,0.06), transparent 30%, rgba(20,241,149,0.05) 65%, transparent 100%),
+        linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: auto, 36px 36px, 36px 36px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,0.6), rgba(0,0,0,0.15));
+      opacity: 0.55;
+    }
+
+    a, button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    button:focus-visible,
+    .nav-item:focus-visible,
+    .wallet-btn:focus-visible,
+    .deploy-btn:focus-visible,
+    .secondary-btn:focus-visible,
+    .chip:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: var(--sidebar-width) 1fr;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 24px 18px;
+      background: linear-gradient(180deg, rgba(18,18,37,0.96), rgba(12,12,29,0.88));
+      border-right: 1px solid rgba(255,255,255,0.06);
+      backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      z-index: 3;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 8px 10px;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, rgba(153,69,255,0.10), rgba(20,241,149,0.06));
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      position: relative;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      box-shadow: 0 0 22px rgba(153,69,255,0.4);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .brand-mark::before,
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(12,12,29,0.8);
+      box-shadow: 0 0 14px rgba(12,12,29,0.3);
+      transform: skewX(-20deg);
+    }
+
+    .brand-mark::before { top: 11px; }
+    .brand-mark::after { bottom: 11px; }
+
+    .brand h1 {
+      margin: 0;
+      font: 700 20px/1.1 var(--font-head);
+      letter-spacing: 0.01em;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .nav-section-title {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin: 0 10px 10px;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nav-item {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      transition: 0.2s ease;
+    }
+
+    .nav-item:hover {
+      border-color: rgba(153,69,255,0.2);
+      background: rgba(255,255,255,0.03);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(135deg, rgba(153,69,255,0.16), rgba(0,209,255,0.08));
+      border-color: rgba(153,69,255,0.32);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.03);
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      background: linear-gradient(135deg, rgba(153,69,255,0.9), rgba(20,241,149,0.9));
+      box-shadow: 0 0 14px rgba(153,69,255,0.28);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .icon::after {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border-radius: 2px;
+      background: rgba(12,12,29,0.75);
+    }
+
+    .nav-badge,
+    .mini-badge,
+    .status-pill,
+    .tag,
+    .agent-type {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 8px;
+      white-space: nowrap;
+    }
+
+    .nav-badge { background: rgba(59,130,246,0.14); color: #8ec2ff; }
+    .mini-badge { background: rgba(16,185,129,0.14); color: #52e1aa; }
+    .status-pill.live,
+    .tag.live { background: rgba(16,185,129,0.16); color: #55e4ae; }
+    .status-pill.warning,
+    .tag.warning { background: rgba(245,158,11,0.16); color: #ffc766; }
+    .status-pill.error,
+    .tag.error { background: rgba(239,68,68,0.16); color: #ff8787; }
+    .status-pill.info,
+    .tag.info { background: rgba(59,130,246,0.16); color: #8cc8ff; }
+    .agent-type.llm { background: rgba(153,69,255,0.18); color: #cfb0ff; }
+    .agent-type.det { background: rgba(20,241,149,0.16); color: #7bf7c2; }
+
+    .sidebar-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .sidebar-card h3,
+    .panel-title,
+    .section-title,
+    .card-title {
+      margin: 0;
+      font-family: var(--font-head);
+      font-weight: 600;
+    }
+
+    .runtime-stat {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 14px;
+    }
+
+    .runtime-stat:last-child { border-bottom: 0; padding-bottom: 0; }
+    .runtime-stat:first-of-type { padding-top: 14px; }
+
+    .main {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(22,22,41,0.88), rgba(22,22,41,0.72));
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+    }
+
+    .header-copy h2 {
+      margin: 0;
+      font: 700 30px/1.15 var(--font-head);
+    }
+
+    .header-copy p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      max-width: 720px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .chip,
+    .wallet-btn,
+    .secondary-btn,
+    .deploy-btn {
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.08);
+      min-height: 44px;
+      padding: 10px 16px;
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      transition: 0.15s ease;
+    }
+
+    .chip:hover,
+    .secondary-btn:hover,
+    .wallet-btn:hover,
+    .deploy-btn:hover {
+      border-color: rgba(153,69,255,0.34);
+      transform: translateY(-1px);
+    }
+
+    .wallet-btn,
+    .deploy-btn {
+      border: 0;
+      background: linear-gradient(135deg, var(--primary), #7f5cff 55%, var(--secondary));
+      box-shadow: 0 0 20px rgba(153,69,255,0.25);
+      font-weight: 600;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+    }
+
+    .chip strong { color: var(--text); }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .hero-grid {
+      grid-template-columns: 1.35fr 1fr;
+    }
+
+    .metrics-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .content-grid {
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: start;
+    }
+
+    .validators-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(22,22,41,0.92), rgba(18,18,36,0.9));
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 24px;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: 160px;
+      height: 160px;
+      background: radial-gradient(circle, rgba(153,69,255,0.13), transparent 65%);
+      pointer-events: none;
+    }
+
+    .card:hover {
+      border-color: rgba(153,69,255,0.25);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 18px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .hero-title {
+      font: 700 44px/1.08 var(--font-head);
+      margin: 0;
+      max-width: 720px;
+      background: linear-gradient(90deg, #ffffff, #d8c6ff 42%, #a8ffe0 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-summary {
+      margin: 16px 0 24px;
+      color: #c8c8d8;
+      font-size: 15px;
+      line-height: 1.7;
+      max-width: 760px;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-stat {
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .hero-stat-label {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .hero-stat-value {
+      margin-top: 8px;
+      font: 700 28px/1 var(--font-head);
+    }
+
+    .token-meter {
+      margin-top: 22px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .meter-row {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+
+    .meter-track {
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 78%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--primary), var(--accent), var(--secondary));
+      box-shadow: 0 0 18px rgba(20,241,149,0.35);
+      animation: pulseGradient 3s ease-in-out infinite;
+      background-size: 180% 100%;
+    }
+
+    @keyframes pulseGradient {
+      0%, 100% { background-position: 0% 50%; opacity: 0.95; }
+      50% { background-position: 100% 50%; opacity: 1; }
+    }
+
+    .program-list,
+    .feed-list,
+    .validator-list,
+    .agent-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .program-item,
+    .feed-item,
+    .validator-item,
+    .agent-item {
+      display: grid;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .program-item {
+      grid-template-columns: 1fr auto;
+      align-items: center;
+    }
+
+    .program-title,
+    .agent-name,
+    .validator-name,
+    .feed-title {
+      font-weight: 600;
+    }
+
+    .muted { color: var(--muted); }
+    .mono { font-family: var(--font-mono); }
+
+    .deploy-form {
+      display: grid;
+      gap: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      background: rgba(12,12,29,0.72);
+      color: var(--text);
+      padding: 12px 14px;
+    }
+
+    .field textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .small-note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .metric-card {
+      padding: 20px;
+      min-height: 156px;
+    }
+
+    .metric-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .metric-value {
+      font: 700 34px/1 var(--font-head);
+      margin: 10px 0 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .metric-change {
+      font-size: 13px;
+      color: #72edbb;
+      position: relative;
+      z-index: 1;
+    }
+
+    .sparkline {
+      width: 100%;
+      height: 42px;
+      margin-top: 18px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .sparkline svg { width: 100%; height: 100%; }
+
+    .agent-pipeline {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .pipeline-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pipeline-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 2px;
+    }
+
+    .pipeline-heading h4 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .agent-item {
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .agent-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .progress {
+      margin-top: 10px;
+      height: 8px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+    }
+
+    .activity-stream {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .activity-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.025);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--secondary);
+      box-shadow: 0 0 12px rgba(20,241,149,0.6);
+      animation: blink 1.8s infinite;
+    }
+
+    .dot.warning { background: var(--warning); box-shadow: 0 0 12px rgba(245,158,11,0.6); }
+    .dot.info { background: var(--accent); box-shadow: 0 0 12px rgba(0,209,255,0.6); }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.9); }
+    }
+
+    .feed-item {
+      grid-template-columns: auto 1fr auto;
+      align-items: start;
+    }
+
+    .feed-time,
+    .feed-value,
+    .validator-meta,
+    .tiny {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .feed-value {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .validator-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .summary-box {
+      padding: 14px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 10px;
+    }
+
+    .summary-box strong {
+      display: block;
+      font-size: 24px;
+      margin-top: 6px;
+      font-family: var(--font-head);
+    }
+
+    .validator-item {
+      grid-template-columns: 1.2fr 1fr auto;
+      align-items: center;
+    }
+
+    .uptime-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .uptime-bar > span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, var(--secondary), var(--accent));
+      border-radius: inherit;
+    }
+
+    .footer-status {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 16px 20px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .neon-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(8px);
+      opacity: 0.5;
+      pointer-events: none;
+      animation: float 8s ease-in-out infinite;
+    }
+
+    .orb-purple {
+      width: 120px; height: 120px;
+      top: -30px; right: -25px;
+      background: radial-gradient(circle, rgba(153,69,255,0.38), transparent 70%);
+    }
+
+    .orb-green {
+      width: 100px; height: 100px;
+      bottom: -22px; left: 10%;
+      background: radial-gradient(circle, rgba(20,241,149,0.24), transparent 70%);
+      animation-delay: -3s;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) translateX(0px); }
+      50% { transform: translateY(10px) translateX(6px); }
+    }
+
+    @media (max-width: 1280px) {
+      .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .content-grid,
+      .hero-grid,
+      .validators-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 1024px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: relative;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid rgba(255,255,255,0.06);
+      }
+      .agent-pipeline,
+      .validator-summary,
+      .hero-stats { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 768px) {
+      .main { padding: 16px; }
+      .topbar,
+      .card { padding: 18px; }
+      .header-copy h2 { font-size: 24px; }
+      .hero-title { font-size: 34px; }
+      .field-row,
+      .metrics-grid,
+      .validator-summary,
+      .validator-item,
+      .program-item,
+      .feed-item,
+      .activity-item { grid-template-columns: 1fr; }
+      .topbar,
+      .card-header,
+      .form-actions { align-items: flex-start; }
+      .topbar,
+      .topbar-actions { flex-direction: column; align-items: stretch; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>
+          <h1>SolanaOS</h1>
+          <p>Autonomous trading runtime</p>
+        </div>
+      </div>
+
+      <div>
+        <p class="nav-section-title">Navigation</p>
+        <nav class="nav">
+          <button class="nav-item active" aria-current="page">
+            <span class="nav-left"><span class="icon"></span><span>Runtime Dashboard</span></span>
+            <span class="nav-badge">Live</span>
+          </button>
+          <button class="nav-item">
+            <span class="nav-left"><span class="icon"></span><span>Trading Terminal</span></span>
+            <span class="mini-badge">12</span>
+          </button>
+          <button class="nav-item">
+            <span class="nav-left"><span class="icon"></span><span>Token Scanner</span></span>
+            <span class="nav-badge">487</span>
+          </button>
+          <button class="nav-item">
+            <span class="nav-left"><span class="icon"></span><span>Portfolio</span></span>
+            <span class="tag live">+8.4%</span>
+          </button>
+          <button class="nav-item">
+            <span class="nav-left"><span class="icon"></span><span>MEV Monitor</span></span>
+            <span class="tag warning">6 queued</span>
+          </button>
+          <button class="nav-item">
+            <span class="nav-left"><span class="icon"></span><span>Settings</span></span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-card">
+        <h3>Agent Runtime</h3>
+        <div class="runtime-stat"><span class="muted">Active agents</span><strong>10 / 10</strong></div>
+        <div class="runtime-stat"><span class="muted">LLM agents</span><strong>7</strong></div>
+        <div class="runtime-stat"><span class="muted">Deterministic</span><strong>3</strong></div>
+        <div class="runtime-stat"><span class="muted">Execution SLA</span><strong>428ms</strong></div>
+      </div>
+
+      <div class="sidebar-card">
+        <h3>System posture</h3>
+        <p class="card-subtitle">Local-first mode enabled. Keys stay on-device. Multi-RPC failover is healthy.</p>
+        <div class="activity-stream">
+          <div class="activity-item">
+            <span class="dot"></span>
+            <div>
+              <div class="feed-title">Priority fee optimizer online</div>
+              <div class="tiny">Routing through Jito + Jupiter</div>
+            </div>
+            <span class="tag live">Stable</span>
+          </div>
+          <div class="activity-item">
+            <span class="dot info"></span>
+            <div>
+              <div class="feed-title">GPU inference available</div>
+              <div class="tiny">CUDA acceleration attached to Agent 8</div>
+            </div>
+            <span class="tag info">A10G</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="header-copy">
+          <h2>Autonomous Solana trading control plane</h2>
+          <p>Unified operations across chain monitoring, DEX aggregation, market analysis, MEV detection, strategy planning, execution, and portfolio management.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="chip" type="button"><span class="dot info" style="animation:none;width:8px;height:8px"></span>Cluster <strong>Mainnet-beta</strong></button>
+          <button class="chip" type="button">Token Budget <strong>19.6M / 25M</strong></button>
+          <button class="wallet-btn" id="walletBtn" type="button">Connect Wallet</button>
+        </div>
+      </header>
+
+      <section class="grid hero-grid">
+        <article class="card">
+          <div class="neon-orb orb-purple"></div>
+          <div class="neon-orb orb-green"></div>
+          <div class="card-header">
+            <div>
+              <span class="status-pill live">Runtime healthy</span>
+              <h3 class="hero-title">10-agent local-first operating system for Solana execution</h3>
+            </div>
+            <span class="tag info">400ms block-aware</span>
+          </div>
+          <p class="hero-summary">SolanaOS continuously monitors chain state, liquidity, new token mints, social momentum, and validator performance to route capital with low-latency execution and hardware-aware reasoning.</p>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <div class="hero-stat-label">Monitored tokens</div>
+              <div class="hero-stat-value">1,284</div>
+              <div class="tiny">Across Jupiter, Raydium, Orca, Phoenix</div>
+            </div>
+            <div class="hero-stat">
+              <div class="hero-stat-label">MEV capture rate</div>
+              <div class="hero-stat-value">57.2%</div>
+              <div class="tiny">Last 24 hours execution success</div>
+            </div>
+            <div class="hero-stat">
+              <div class="hero-stat-label">24h realized PnL</div>
+              <div class="hero-stat-value">+$184.6k</div>
+              <div class="tiny">Delta-neutral arb + directional swing</div>
+            </div>
+          </div>
+          <div class="token-meter">
+            <div class="meter-row">
+              <span>Daily MiMo consumption</span>
+              <span><strong style="color:var(--text)">78%</strong> of target</span>
+            </div>
+            <div class="meter-track" aria-label="Daily token consumption progress">
+              <div class="meter-fill"></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="panel-title">Program deployment</h3>
+              <p class="card-subtitle">Ship upgraded strategies and execution plugins directly into the runtime with staged rollout controls.</p>
+            </div>
+            <span class="tag warning">Phase 4</span>
+          </div>
+
+          <div class="program-list" aria-label="Recent deployments">
+            <div class="program-item">
+              <div>
+                <div class="program-title">arb_executor_v3.so</div>
+                <div class="tiny mono">Prog9xA...2hFQ • Canary on 12% order flow</div>
+              </div>
+              <span class="status-pill live">Deployed</span>
+            </div>
+            <div class="program-item">
+              <div>
+                <div class="program-title">sentiment_router_v2.wasm</div>
+                <div class="tiny mono">Ag7RtM...91Lm • GPU-assisted inference</div>
+              </div>
+              <span class="status-pill info">Staged</span>
+            </div>
+          </div>
+
+          <form class="deploy-form">
+            <div class="field-row">
+              <div class="field">
+                <label for="programName">Program artifact</label>
+                <input id="programName" value="strategy_planner_v4.py" />
+              </div>
+              <div class="field">
+                <label for="targetEnv">Target environment</label>
+                <select id="targetEnv">
+                  <option>Mainnet canary</option>
+                  <option>Paper trading</option>
+                  <option>Localnet</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="rollout">Rollout window</label>
+                <input id="rollout" value="15 min / 25% traffic" />
+              </div>
+              <div class="field">
+                <label for="feePolicy">Priority fee policy</label>
+                <select id="feePolicy">
+                  <option>Adaptive percentile routing</option>
+                  <option>Static 90th percentile</option>
+                  <option>Latency-first</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="deployNotes">Release notes</label>
+              <textarea id="deployNotes">Tighten slippage guardrails for SOL/USDC and JTO/SOL routing. Promote MEV conflict scoring into strategy planner context.</textarea>
+            </div>
+            <div class="form-actions">
+              <div class="small-note">Deployment requests are signed locally and mirrored to memory manager for rollback snapshots.</div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="secondary-btn" type="button">Preview diff</button>
+                <button class="deploy-btn" type="button" id="deployBtn">Deploy Program</button>
+              </div>
+            </div>
+          </form>
+        </article>
+      </section>
+
+      <section class="grid metrics-grid" aria-label="Token metrics cards">
+        <article class="card metric-card">
+          <div class="metric-top">
+            <div>
+              <div class="metric-label">SOL exposure</div>
+              <div class="metric-value">$8.42M</div>
+              <div class="metric-change">+4.8% vs prior session</div>
+            </div>
+            <span class="tag live">Rebalanced</span>
+          </div>
+          <div class="sparkline">
+            <svg viewBox="0 0 240 42" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 31 C20 29, 28 20, 48 21 S82 28, 98 19 135 7, 156 13 190 25, 240 8" fill="none" stroke="#9945FF" stroke-width="3" stroke-linecap="round"/>
+              <path d="M0 41 L0 31 C20 29, 28 20, 48 21 S82 28, 98 19 135 7, 156 13 190 25, 240 8 L240 41 Z" fill="rgba(153,69,255,0.12)"/>
+            </svg>
+          </div>
+        </article>
+
+        <article class="card metric-card">
+          <div class="metric-top">
+            <div>
+              <div class="metric-label">JUP routed volume</div>
+              <div class="metric-value">$42.9M</div>
+              <div class="metric-change">+11.2% 24h net flow</div>
+            </div>
+            <span class="tag info">Aggregator</span>
+          </div>
+          <div class="sparkline">
+            <svg viewBox="0 0 240 42" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 30 C24 15, 48 14, 68 18 S100 34, 126 24 168 10, 194 16 220 20, 240 12" fill="none" stroke="#00D1FF" stroke-width="3" stroke-linecap="round"/>
+              <path d="M0 41 L0 30 C24 15, 48 14, 68 18 S100 34, 126 24 168 10, 194 16 220 20, 240 12 L240 41 Z" fill="rgba(0,209,255,0.10)"/>
+            </svg>
+          </div>
+        </article>
+
+        <article class="card metric-card">
+          <div class="metric-top">
+            <div>
+              <div class="metric-label">New token screen score</div>
+              <div class="metric-value">86/100</div>
+              <div class="metric-change">12 high-conviction listings surfaced</div>
+            </div>
+            <span class="tag warning">Volatile</span>
+          </div>
+          <div class="sparkline">
+            <svg viewBox="0 0 240 42" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 25 C15 8, 36 11, 58 22 S95 36, 122 19 160 6, 182 13 214 27, 240 18" fill="none" stroke="#14F195" stroke-width="3" stroke-linecap="round"/>
+              <path d="M0 41 L0 25 C15 8, 36 11, 58 22 S95 36, 122 19 160 6, 182 13 214 27, 240 18 L240 41 Z" fill="rgba(20,241,149,0.10)"/>
+            </svg>
+          </div>
+        </article>
+
+        <article class="card metric-card">
+          <div class="metric-top">
+            <div>
+              <div class="metric-label">Priority fees</div>
+              <div class="metric-value">0.00041 SOL</div>
+              <div class="metric-change">-7.4% median confirmation cost</div>
+            </div>
+            <span class="tag live">Optimized</span>
+          </div>
+          <div class="sparkline">
+            <svg viewBox="0 0 240 42" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 12 C24 10, 42 16, 62 18 S102 26, 132 24 170 9, 192 13 224 21, 240 16" fill="none" stroke="#b68dff" stroke-width="3" stroke-linecap="round"/>
+              <path d="M0 41 L0 12 C24 10, 42 16, 62 18 S102 26, 132 24 170 9, 192 13 224 21, 240 16 L240 41 Z" fill="rgba(182,141,255,0.09)"/>
+            </svg>
+          </div>
+        </article>
+      </section>
+
+      <section class="grid content-grid">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="section-title">Agent orchestration</h3>
+              <p class="card-subtitle">Three-layer architecture mapped from ingestion to analysis and execution. Memory manager snapshots context every 90 seconds.</p>
+            </div>
+            <span class="tag live">25M tokens/day target</span>
+          </div>
+
+          <div class="agent-pipeline">
+            <div class="pipeline-column">
+              <div class="pipeline-heading">
+                <h4>Ingestion</h4>
+                <span class="tag info">Deterministic</span>
+              </div>
+              <div class="agent-list">
+                <div class="agent-item">
+                  <div>
+                    <div class="agent-name">Agent 1 — Chain Monitor</div>
+                    <div class="agent-meta"><span class="agent-type det">Deterministic</span><span class="tiny">104,221 events/day</span></div>
+                    <div class="progress"><span style="width:94%"></span></div>
+                  </div>
+                  <span class="status-pill live">Healthy</span>
+                </div>
+                <div class="agent-item">
+                  <div>
+                    <div class="agent-name">Agent 2 — DEX Aggregator</div>
+                    <div class="agent-meta"><span class="agent-type det">Deterministic</span><span class="tiny">Jupiter, Raydium, Orca</span></div>
+                    <div class="progress"><span style="width:89%"></span></div>
+                  </div>
+                  <span class="status-pill live">Healthy</span>
+                </div>
+                <div class="agent-item">
+                  <div>
+                    <div class="agent-name">Agent 3 — Memory Manager</div>
+                    <div class="agent-meta"><span class="agent-type det">Deterministic</span><span class="tiny">SQLite + ChromaDB</span></div>
+                    <div class="progress"><span style="width:97%"></span></div>
+                  </div>
+                  <span class="status-pill info">Syncing</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pipeline-column">
+              <div class="pipeline-heading">
+                <h4>Analysis</h4>
+                <span class="tag warning">LLM Layer</span>
+              </div>
+              <div class="agent-list">
+                <div class="agent-item">
+                  <div>
+                    <div class="agent-name">Agent 4 — Market Analyst</div>
+                    <div class="agent-meta"><span class="agent-type llm">LLM</span><span class="tiny">5.0M tokens/day</span></div>
+                    <div class="progress"><span style="width:81%"></span></div>
+                  </div>
+                  <span class="status-pill live">Bullish SOL</span>
+                </div>
+                <div class="agent-item">
+                  <div>
+                    <div class="agent-name">Agent 5 — Token Screener</div>
+                    <div class="agent-meta"><span class="agent-type llm">LLM</span><span class="tiny">12 listings flagged</span></div>
+                    <div class="progress"><span style="width:74%"></span></div>
+                  </div>
+                  <span class="status-pill warning">Review</span>
+                </div>
+                <div class="agent-item">
+                  <div>
+                    <div class="agent-name">Agent 6 — MEV Detector</div>
+                    <div class="agent-meta"><span class="agent-type llm">LLM</span><span class="tiny">6 arb paths queued</span></div>
+                    <div class="progress"><span style="width:88%"></span></div>
+                  </div>
+                  <span class="status-pill live">Scanning</span>
+                </div>
+                <div class="agent-item">
+                  <div>
+                    <div class="agent-name">Agent 7 — Sentiment Engine</div>
+                    <div class="agent-meta"><span class="agent-type llm">LLM</span><span class="tiny">3.4k posts/min</span></div>
+                    <div class="progress"><span style="width:68%"></span></div>
+                  </div>
+                  <span class="status-pill info">Narratives</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pipeline-column">
+              <div class="pipeline-heading">
+                <h4>Execution</h4>
+                <span class="tag live">Low-latency</span>
+              </div>
+              <div class="agent-list">
+                <div class="agent-item">
+                  <div>
+                    <div class="agent-name">Agent 8 — Strategy Planner</div>
+                    <div class="agent-meta"><span class="agent-type llm">LLM</span><span class="tiny">GPU-assisted</span></div>
+                    <div class="progress"><span style="width:84%"></span></div>
+                  </div>
+                  <span class="status-pill live">Planning</span>
+                </div>
+                <div class="agent-item">
+                  <div>
+                    <div class="agent-name">Agent 9 — Executor</div>
+                    <div class="agent-meta"><span class="agent-type llm">LLM</span><span class="tiny">428ms avg confirm</span></div>
+                    <div class="progress"><span style="width:91%"></span></div>
+                  </div>
+                  <span class="status-pill live">Routing</span>
+                </div>
+                <div class="agent-item">
+                  <div>
+                    <div class="agent-name">Agent 10 — Portfolio Manager</div>
+                    <div class="agent-meta"><span class="agent-type llm">LLM</span><span class="tiny">Risk regime: constructive</span></div>
+                    <div class="progress"><span style="width:79%"></span></div>
+                  </div>
+                  <span class="status-pill info">Rebalancing</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="activity-stream" aria-label="Recent orchestration events">
+            <div class="activity-item">
+              <span class="dot"></span>
+              <div>
+                <div class="feed-title">Strategy Planner promoted SOL/JTO momentum spread</div>
+                <div class="tiny">Confidence 0.82 • Entry window 4.2 minutes • Position cap 3.6%</div>
+              </div>
+              <span class="mono tiny">14:02:19</span>
+            </div>
+            <div class="activity-item">
+              <span class="dot warning"></span>
+              <div>
+                <div class="feed-title">Token Screener blocked 3 new mints for mint-authority risk</div>
+                <div class="tiny">Liquidity lock below policy threshold • top-10 holder concentration above 48%</div>
+              </div>
+              <span class="mono tiny">13:58:07</span>
+            </div>
+            <div class="activity-item">
+              <span class="dot info"></span>
+              <div>
+                <div class="feed-title">Memory Manager snapshotted recent MEV pattern to vector store</div>
+                <div class="tiny">Pattern match linked to previous Raydium / Orca arb cycle from 05:14 UTC</div>
+              </div>
+              <span class="mono tiny">13:54:32</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="section-title">Transaction feed</h3>
+              <p class="card-subtitle">Recent on-chain execution and routing decisions from Agent 9.</p>
+            </div>
+            <span class="tag live">24 events</span>
+          </div>
+
+          <div class="feed-list">
+            <div class="feed-item">
+              <span class="tag live">Swap</span>
+              <div>
+                <div class="feed-title">SOL → USDC routed via Jupiter / Orca</div>
+                <div class="feed-time mono">5NqgXf...A3kP • 428ms confirmation • 12 bps slippage</div>
+              </div>
+              <div class="feed-value">+$18,420</div>
+            </div>
+            <div class="feed-item">
+              <span class="tag info">Arb</span>
+              <div>
+                <div class="feed-title">JTO / SOL spread capture across Raydium and Phoenix</div>
+                <div class="feed-time mono">H9sLm2...tY71 • 391ms confirmation • 0.63 SOL fee</div>
+              </div>
+              <div class="feed-value">+$6,982</div>
+            </div>
+            <div class="feed-item">
+              <span class="tag warning">Guard</span>
+              <div>
+                <div class="feed-title">BONK scalp canceled on elevated sandwich risk</div>
+                <div class="feed-time mono">Risk score 0.74 • Priority fee percentile raised to 92</div>
+              </div>
+              <div class="feed-value">Avoided loss</div>
+            </div>
+            <div class="feed-item">
+              <span class="tag live">Rebalance</span>
+              <div>
+                <div class="feed-title">Portfolio Manager trimmed PYTH exposure by 2.1%</div>
+                <div class="feed-time mono">2rJ8Qd...9LmN • Regime shift: range-bound microstructure</div>
+              </div>
+              <div class="feed-value">Risk -14%</div>
+            </div>
+            <div class="feed-item">
+              <span class="tag error">Block</span>
+              <div>
+                <div class="feed-title">New meme listing rejected after contract screening</div>
+                <div class="feed-time mono">Mint authority retained • LP unlocked • abnormal insider clustering</div>
+              </div>
+              <div class="feed-value">No fill</div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="grid validators-grid">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="section-title">Validator status</h3>
+              <p class="card-subtitle">Latency, vote health, and failover posture across the connected validator set.</p>
+            </div>
+            <span class="tag info">5 RPC endpoints</span>
+          </div>
+
+          <div class="validator-summary">
+            <div class="summary-box">
+              <span class="tiny">Current slot</span>
+              <strong>287,441,902</strong>
+            </div>
+            <div class="summary-box">
+              <span class="tiny">Network TPS</span>
+              <strong>4,986</strong>
+            </div>
+            <div class="summary-box">
+              <span class="tiny">Slot lag</span>
+              <strong>1.2</strong>
+            </div>
+            <div class="summary-box">
+              <span class="tiny">Failover state</span>
+              <strong>Nominal</strong>
+            </div>
+          </div>
+
+          <div class="validator-list">
+            <div class="validator-item">
+              <div>
+                <div class="validator-name">Helius Prime RPC</div>
+                <div class="validator-meta">Vote success 99.98% • Leader distance 4 slots</div>
+                <div class="uptime-bar"><span style="width:99%"></span></div>
+              </div>
+              <div class="tiny">Median latency 118ms</div>
+              <span class="status-pill live">Primary</span>
+            </div>
+            <div class="validator-item">
+              <div>
+                <div class="validator-name">Triton Edge West</div>
+                <div class="validator-meta">Vote success 99.91% • Jito bundle support enabled</div>
+                <div class="uptime-bar"><span style="width:97%"></span></div>
+              </div>
+              <div class="tiny">Median latency 134ms</div>
+              <span class="status-pill live">Ready</span>
+            </div>
+            <div class="validator-item">
+              <div>
+                <div class="validator-name">Shinobi Local Relay</div>
+                <div class="validator-meta">Private low-latency path for execution canaries</div>
+                <div class="uptime-bar"><span style="width:94%"></span></div>
+              </div>
+              <div class="tiny">Median latency 96ms</div>
+              <span class="status-pill info">Private</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="section-title">Top opportunity matrix</h3>
+              <p class="card-subtitle">Composite signal combining market structure, sentiment, liquidity depth, and execution readiness.</p>
+            </div>
+            <span class="tag live">Live scoring</span>
+          </div>
+
+          <div class="program-list">
+            <div class="program-item">
+              <div>
+                <div class="program-title">SOL / JTO momentum spread</div>
+                <div class="tiny">Trend strength 0.83 • Sentiment constructive • CEX/DEX basis widening</div>
+              </div>
+              <span class="status-pill live">92 score</span>
+            </div>
+            <div class="program-item">
+              <div>
+                <div class="program-title">PYTH mean-reversion scalp</div>
+                <div class="tiny">Liquidity deep • whale activity neutral • rebalance trigger near support</div>
+              </div>
+              <span class="status-pill info">84 score</span>
+            </div>
+            <div class="program-item">
+              <div>
+                <div class="program-title">BONK arb protection watch</div>
+                <div class="tiny">High social velocity but elevated sandwich risk and spread toxicity</div>
+              </div>
+              <span class="status-pill warning">61 score</span>
+            </div>
+            <div class="program-item">
+              <div>
+                <div class="program-title">New AI token basket</div>
+                <div class="tiny">3 screened listings passed liquidity lock, holder distribution, and utility checks</div>
+              </div>
+              <span class="status-pill live">88 score</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <footer class="footer-status">
+        <span>SolanaOS runtime prototype • Local-first dashboard UI • No external dependencies</span>
+        <span class="mono">Last state refresh: <span id="refreshTime">14:03:11 UTC</span></span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const walletBtn = document.getElementById('walletBtn');
+      const deployBtn = document.getElementById('deployBtn');
+      const refreshTime = document.getElementById('refreshTime');
+      const walletStates = [
+        'Connect Wallet',
+        'Wallet Connected • 7N4m...Q8L2',
+        'Switch Wallet • Ops Treasury'
+      ];
+      let walletIndex = 0;
+
+      walletBtn.addEventListener('click', function () {
+        walletIndex = (walletIndex + 1) % walletStates.length;
+        walletBtn.textContent = walletStates[walletIndex];
+      });
+
+      deployBtn.addEventListener('click', function () {
+        const original = deployBtn.textContent;
+        deployBtn.textContent = 'Deployment queued';
+        deployBtn.disabled = true;
+        setTimeout(function () {
+          deployBtn.textContent = 'Deploy Program';
+          deployBtn.disabled = false;
+        }, 1800);
+      });
+
+      function tickClock() {
+        const now = new Date();
+        refreshTime.textContent = now.toISOString().slice(11, 19) + ' UTC';
+      }
+      tickClock();
+      setInterval(tickClock, 1000);
+    }());
+  </script>
+</body>
+</html>
